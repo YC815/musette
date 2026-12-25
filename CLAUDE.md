@@ -2,14 +2,23 @@
 
 # Musette
 
-Next.js（App Router）＋ shadcn/ui ＋ Tailwind，pnpm。沒有資料庫，資料是 `data/` 底下的檔案。
+Next.js（App Router）＋ shadcn/ui ＋ Tailwind，pnpm。沒有資料庫。
+
+## 產品和使用者資料分開
+
+- 這個 repo 是公開產品，任何人都能裝。程式碼、測試、文件、commit 訊息都不寫特定使用者的單品、地點、車、照片或對話內容；例子用虛構的。
+- 使用者資料全部在 `data/`（可用 `DATA_DIR` 換位置），不進 git。換掉資料夾就是換一個人，程式不能假設裡面有東西。
+- 新的個人化需求：在 `lib/config-schema.ts` 加欄位、給空的預設值、在設定頁加入口，不寫死。
+- 使用者自己的筆記與待辦在 `data/notes/`（有的話先看）。
+
+## 檔案
 
 - `lib/schema.ts`：部位、單品、搭配的格式，唯一來源
 - `lib/store.ts`：所有讀寫檔案；寫入一律用 `writeAtomic`
-- 頁面：`/` 搭配集（主軸，生過的搭配）、`/fit` 新搭配、`/today` 依天氣推薦、`/closet` 衣櫃
+- 頁面：`/` 搭配集（主軸，生過的搭配）、`/fit` 新搭配、`/today` 依天氣推薦、`/closet` 衣櫃、`/settings` 設定
 - `lib/outfit.ts`：遮擋規則、同一套的分組（`groupLooks`）；`lib/look-key.ts`：快取鍵
 - `lib/figures.ts`：人台底圖；`lib/looks.ts`：生圖流程；`lib/openrouter.ts`：API；`lib/prompts.ts`：提示詞
-- `lib/config.ts`：個人設定（地點、時區、車），讀 `data/config.json`
+- `lib/config-schema.ts`、`lib/config.ts`：使用者設定（地點、車、人台體型），存 `data/config.json`；`lib/places.ts`：地點搜尋
 - `lib/weather.ts`：Open-Meteo 逐時預報收成八個時段；`lib/recommend.ts`、`lib/color.ts`：自動搭配規則，不呼叫 AI
 - `scripts/closet.ts`：AI 入口（`pnpm closet`）；`scripts/bench.ts`：比較模型（會花錢）
 - `.claude/skills/ingest`：入庫流程
@@ -27,5 +36,5 @@ Next.js（App Router）＋ shadcn/ui ＋ Tailwind，pnpm。沒有資料庫，資
 - 改 `lib/prompts.ts` 或單品的 `label` 會讓相關舊快取失效，改之前先告訴使用者。
 - `data/`、`.env.local` 不進 git；不讀出 `.env.local` 的內容。
 - 生圖底圖只用無臉人台，不拿真人照片建模或換裝。
-- 個人資料（地點、車、單品）只放 `data/`，不寫進程式碼、測試或文件；這個 repo 有公開版。
-- 騎乘人台的車來自 `data/bike/` 的照片；換車就換照片並移走 `data/figures/ride-side.img`。
+- 會寫入的 API 一律包 `guarded`（`lib/guard.ts`）：網站沒有登入，要擋跨站請求。
+- 體型或車改了，`updateConfig` 會把舊人台搬到 `data/figures/old/`，下次生圖才重生；不要手動改人台檔。

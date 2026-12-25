@@ -7,9 +7,9 @@
     "dev": "next dev -H 127.0.0.1",
     "bench": "tsx --env-file=.env.local scripts/bench.ts",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint",
-    "closet": "tsx scripts/closet.ts",
+    "closet": "tsx --env-file-if-exists=.env.local scripts/closet.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"
   },

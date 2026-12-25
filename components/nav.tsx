@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 
-const PAGES = [["/", "搭配集"], ["/today", "今天穿"], ["/closet", "衣櫃"]] as const;
+const PAGES = [["/", "搭配集"], ["/today", "今天穿"], ["/closet", "衣櫃"], ["/settings", "設定"]] as const;
 
 export function Nav() {
   const path = usePathname();

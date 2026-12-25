@@ -40,7 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# 個人照片與生成圖，不進 git
+# 使用者資料與暫存，永遠不進 git
 /data/
 /.cache/
-!.env.example

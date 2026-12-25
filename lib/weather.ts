@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Place } from "./config";
+import type { Place } from "./config-schema";
 
 const SPANS = [
   { id: "morning", name: "早上", from: 6, to: 10 },
@@ -40,8 +40,10 @@ const TTL = 15 * 60_000;
 const cache = new Map<string, { at: number; forecast: Forecast }>();
 
 /** 抓不到就回 null，頁面照樣能推薦（不看天氣）。 */
-export async function getForecast(place: Place, timezone: string): Promise<Forecast | null> {
-  const hit = cache.get(place.id);
+export async function getForecast(place: Place): Promise<Forecast | null> {
+  const { timezone } = place;
+  const key = [place.lat, place.lon, place.elevation, timezone].join();
+  const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL && hit.forecast.hourly.time[0]?.startsWith(localNow(timezone).date)) return hit.forecast;
   const query = new URLSearchParams({
     latitude: String(place.lat), longitude: String(place.lon), elevation: String(place.elevation),
@@ -52,7 +54,7 @@ export async function getForecast(place: Place, timezone: string): Promise<Forec
     const res = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const forecast = forecastSchema.parse(await res.json());
-    cache.set(place.id, { at: Date.now(), forecast });
+    cache.set(key, { at: Date.now(), forecast });
     return forecast;
   } catch (e) {
     console.error("天氣抓不到", e);

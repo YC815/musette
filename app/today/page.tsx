@@ -14,16 +14,16 @@ const deg = (n: number) => `${Math.round(n)}°`;
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ place?: string; when?: string }> }) {
   const query = await searchParams;
-  const { places, timezone, bike } = await readConfig();
-  const place = places.find((p) => p.id === query.place) ?? places[0];
-  const [items, forecast] = await Promise.all([listItems(), getForecast(place, timezone)]);
-  const { hour } = localNow(timezone);
+  const { places, bike } = await readConfig();
+  const place = places.find((p) => p.id === query.place) ?? places.at(0);
+  const [items, forecast] = await Promise.all([listItems(), place ? getForecast(place) : null]);
+  const { hour } = localNow(place?.timezone ?? "UTC");
 
   const periods = PERIODS.map((p) => ({ ...p, past: isPast(p, hour), weather: forecast && summarize(forecast, p) }));
   const period = query.when === ANY ? undefined : (periods.find((p) => p.id === query.when) ?? periods.find((p) => !p.past));
   const weather = period?.weather ?? null;
   const outfits = recommend(items, weather, bike.colors);
-  const href = (next: { place?: string; when?: string }) => `/today?${new URLSearchParams({ place: place.id, when: period?.id ?? ANY, ...next })}`;
+  const href = (next: { place?: string; when?: string }) => `/today?${new URLSearchParams({ ...(place && { place: place.id }), when: period?.id ?? ANY, ...next })}`;
 
   return (
     <main className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
@@ -31,7 +31,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <h1 className="text-3xl font-semibold">今天穿</h1>
         <nav aria-label="地點" className="flex flex-wrap gap-1">
           {places.map((p) => (
-            <Link key={p.id} href={href({ place: p.id })} aria-current={p.id === place.id ? "true" : undefined}
+            <Link key={p.id} href={href({ place: p.id })} aria-current={p.id === place?.id ? "true" : undefined}
               className="rounded-full px-3 py-2 text-sm hover:bg-muted aria-[current]:bg-primary aria-[current]:text-primary-foreground">{p.name}</Link>
           ))}
         </nav>
@@ -54,19 +54,21 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           ))}
         </nav>
       ) : (
-        <p className="rounded-md bg-wall p-4 text-sm">現在抓不到天氣，下面先只看配色推薦。</p>
+        <p className="rounded-md bg-wall p-4 text-sm">
+          {place ? "現在抓不到天氣，下面先只看配色推薦。" : <>還沒設定地點，下面先只看配色推薦。<Link href="/settings" className="underline underline-offset-4">加常騎的地點</Link></>}
+        </p>
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-6 pb-6">
         <div className="max-w-prose">
           <p className="font-medium">
-            {period && weather
+            {place && period && weather
               ? `${place.name}${period.name}，${deg(weather.low)} 到 ${deg(weather.high)}，陣風 ${Math.round(weather.gust)} 公里`
               : "不看天氣，只看配色"}
           </p>
           {weather && warnings(weather).map((w) => <p key={w} className="mt-1 text-sm">{w}</p>)}
         </div>
-        {period && <Link href={href({ when: ANY })} className="py-2 text-sm underline underline-offset-4">不看天氣，只看配色</Link>}
+        {weather && <Link href={href({ when: ANY })} className="py-2 text-sm underline underline-offset-4">不看天氣，只看配色</Link>}
       </div>
 
       <ul className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">

@@ -10,7 +10,7 @@ import { useLightbox } from "@/components/lightbox";
 import { ShotCell } from "@/components/shot-cell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { outfitKey } from "@/lib/outfit";
-import { ESSENTIAL, EXTRA, isOuter, SLOT_LABEL, SLOTS, type Item, type Shot, type Slot } from "@/lib/schema";
+import { ESSENTIAL, EXTRA, isOuter, SLOT_LABEL, SLOTS, type Item, type Pose, type Shot, type Slot } from "@/lib/schema";
 
 type Picked = Partial<Record<Slot, string>>;
 /** fresh：剛在眼前生好、還沒播過穿衣動畫的姿勢。 */
@@ -31,8 +31,8 @@ async function fetchShots(ids: string): Promise<Shot[] | null> {
   return res?.ok ? (await res.json()).shots : null;
 }
 
-export function Fitting({ items, saved, initial, exact, outerOn: initialOuter, canGenerate, expectedMs, costUsd }: {
-  items: Item[]; saved: string[]; initial: string[]; exact: boolean; outerOn: boolean; canGenerate: boolean; expectedMs: number; costUsd: number;
+export function Fitting({ items, saved, noFigure, initial, exact, outerOn: initialOuter, canGenerate, expectedMs, costUsd }: {
+  items: Item[]; saved: string[]; noFigure: Pose[]; initial: string[]; exact: boolean; outerOn: boolean; canGenerate: boolean; expectedMs: number; costUsd: number;
 }) {
   const router = useRouter();
   const [picked, setPicked] = useState<Picked>(() => ({ ...(exact ? {} : onlyChoices(items)), ...pick(items, initial) }));
@@ -53,6 +53,8 @@ export function Fitting({ items, saved, initial, exact, outerOn: initialOuter, c
 
   const shots = outfits[key]?.shots ?? [];
   const missing = shots.filter((s) => !s.look && !isBusy(s)).length;
+  // 新設定的人台還沒生過時，第一次要連人台一起付。
+  const figures = shots.filter((s) => !s.look && !isBusy(s) && noFigure.includes(s.pose)).length;
   const busy = shots.filter(isBusy).length;
   const started = shots.some((s) => s.look || isBusy(s) || s.error);
   const complete = shots.length > 0 && shots.every((s) => s.look);
@@ -172,7 +174,7 @@ export function Fitting({ items, saved, initial, exact, outerOn: initialOuter, c
             )}
             {(missing > 0 || busy > 0) && (
               <Button className="ml-auto h-11 px-5" onClick={generate} disabled={!canGenerate || !dressed || starting || missing === 0}>
-                {!dressed ? "先挑車衣和車褲" : starting ? "開始中…" : missing === 0 ? `生圖中，剩 ${busy} 張` : `${started ? "補生" : "生"} ${missing} 張，約 $${(missing * costUsd).toFixed(2)}`}
+                {!dressed ? "先挑車衣和車褲" : starting ? "開始中…" : missing === 0 ? `生圖中，剩 ${busy} 張` : `${started ? "補生" : "生"} ${missing} 張，約 $${((missing + figures) * costUsd).toFixed(2)}`}
               </Button>
             )}
             {complete && (isSaved
@@ -180,6 +182,7 @@ export function Fitting({ items, saved, initial, exact, outerOn: initialOuter, c
               : <Button className="ml-auto h-11 px-5" onClick={generate} disabled={starting}>這些圖生過了，收進搭配集</Button>)}
           </div>
           {request?.key === key && request.error && <p role="alert" className="mb-3 text-sm text-destructive">{request.error}</p>}
+          {figures > 0 && canGenerate && <p className="mb-3 text-sm text-muted-foreground">第一次會先生人台，多 {figures} 張的錢；之後就不用了。</p>}
           {!canGenerate && <p className="mb-3 text-sm text-muted-foreground">在 .env.local 填 OPENROUTER_API_KEY 才能生圖。</p>}
           {!outerOn && !bare.some((i) => i.slot === "jersey") && outer.length > 0 && <p className="mb-3 text-sm text-muted-foreground">裡面還沒挑車衣，沒穿外套時上身會是空的。</p>}
           <p aria-live="polite" className="sr-only">{busy ? `生圖中，剩 ${busy} 張` : started ? "上身圖已完成" : ""}</p>

@@ -13,7 +13,9 @@ flowchart LR
   S --> B[搭配集：一套一格]
 ```
 
-## 資料
+## 使用者資料
+
+產品是這個 repo，使用者是 `data/` 這個資料夾，兩者互不相干：更新程式不動資料，換資料夾就換一個人。位置可用 `.env.local` 的 `DATA_DIR` 改。空資料夾也要能正常開站。
 
 ```
 data/
@@ -27,7 +29,8 @@ data/
     official.jpg         官方商品圖
   figures/<pose>.img     人台底圖，每個姿勢一張
   bike/*.jpg             自己的車，生騎乘人台時當參考（可省略）
-  config.json            地點、時區、車色（可省略，格式見 lib/config.ts）
+  config.json            設定頁存的地點、車色、人台體型（格式見 lib/config-schema.ts）
+  notes/                 自己的筆記（可省略）
   looks/<key>/           image.img ＋ look.json（組合、模型、實際花費）
 ```
 

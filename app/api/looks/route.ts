@@ -2,6 +2,7 @@ import { z } from "zod";
 import { readShots, startShots } from "@/lib/looks";
 import { ImageError } from "@/lib/openrouter";
 import { idSchema, type Shot } from "@/lib/schema";
+import { guarded } from "@/lib/guard";
 
 const input = z.object({ ids: z.array(idSchema).min(1).max(11) });
 
@@ -23,6 +24,6 @@ export function GET(request: Request) {
 }
 
 /** 補齊三個姿勢，會花錢；立刻回傳，不等圖生完。 */
-export async function POST(request: Request) {
+export const POST = guarded(async (request: Request) => {
   return handle(await request.json().catch(() => null), startShots);
-}
+});
