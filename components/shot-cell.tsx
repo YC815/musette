@@ -2,9 +2,8 @@
 
 import { cn } from "cn";
 import { ItemPhoto } from "@/components/item-photo";
+import { lookSrc } from "@/lib/outfit";
 import { POSE_LABEL, type Item, type Look, type Shot } from "@/lib/schema";
-
-export const lookSrc = (l: Look) => `/media/looks/${l.key}/image.img`;
 
 /** 進度是照過去的秒數估的：到平均時間約 80%，之後越走越慢，不會假裝快好了。 */
 const progress = (elapsedMs: number, expectedMs: number) => 1 - Math.exp((-1.6 * elapsedMs) / expectedMs);

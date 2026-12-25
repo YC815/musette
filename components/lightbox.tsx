@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { lookSrc } from "@/components/shot-cell";
+import { lookSrc } from "@/lib/outfit";
 import { POSE_LABEL, type Look } from "@/lib/schema";
 
 /** 回傳開圖的函式和要放進頁面的對話框。 */

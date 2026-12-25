@@ -1,4 +1,4 @@
-import { isOuter, SLOTS, type Item, type Look, type Pose, type Slot, type View } from "./schema";
+import { isOuter, POSES, SLOTS, type Item, type Look, type Pose, type Slot, type View } from "./schema";
 
 /** 拉上拉鍊的外層會完全遮住的部位。遮住的單品不送去生圖，也不算進快取鍵，換了它不會多花錢。 */
 const HIDES: Partial<Record<Slot, Slot[]>> = {
@@ -52,6 +52,15 @@ export function groupLooks(looks: Look[], items: Item[]): OutfitGroup[] {
     }
   }
   return [...groups].map(([key, versions]) => ({ key, versions: [...versions.values()].sort((a, b) => a.outer.length - b.outer.length) }));
+}
+
+export const lookSrc = (l: Look) => `/media/looks/${l.key}/image.img`;
+
+/** 看得到的單品完全一樣、已經生過的圖；正面優先。looks 要新的在前。 */
+export function lookFor(outfit: Item[], looks: Look[]): Look | null {
+  const ids = joinIds(visibleItems(outfit));
+  const same = looks.filter((l) => l.itemIds.join(",") === ids);
+  return POSES.flatMap((p) => same.find((l) => l.pose === p) ?? [])[0] ?? null;
 }
 
 const POSE_VIEW: Record<Pose, View> = { "stand-front": "front", "stand-back": "back", "ride-side": "side" };

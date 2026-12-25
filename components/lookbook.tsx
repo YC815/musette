@@ -4,10 +4,9 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { ItemPhoto } from "@/components/item-photo";
-import { lookSrc } from "@/components/shot-cell";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import type { OutfitGroup, Version } from "@/lib/outfit";
+import { lookSrc, type OutfitGroup, type Version } from "@/lib/outfit";
 import { nameOf, POSE_LABEL, POSES, SLOT_LABEL, SLOTS, type Look, type Pose } from "@/lib/schema";
 
 const versionName = (v: Version) => (v.outer.length ? `穿${v.outer.map((i) => SLOT_LABEL[i.slot]).join("＋")}` : "沒穿外套");

@@ -4,9 +4,10 @@ import { AskStylist } from "@/components/ask-stylist";
 import { OutfitCard } from "@/components/outfit-card";
 import { readConfig } from "@/lib/config";
 import { hasKey } from "@/lib/openrouter";
+import { lookFor } from "@/lib/outfit";
 import { availableOptions, optionLabel, PLAN, PLAN_KEYS, poolFor, suggestPlan, type Plan } from "@/lib/plan";
 import { carryFor, recommend, warnings } from "@/lib/recommend";
-import { listItems } from "@/lib/store";
+import { listItems, listLooks } from "@/lib/store";
 import { savedSuggestions } from "@/lib/stylist";
 import { getForecast, isPast, localNow, PERIODS, summarize } from "@/lib/weather";
 
@@ -28,7 +29,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const query = await searchParams;
   const config = await readConfig();
   const place = config.places.find((p) => p.id === query.place) ?? config.places.at(0);
-  const [items, forecast] = await Promise.all([listItems(), place ? getForecast(place) : null]);
+  const [items, looks, forecast] = await Promise.all([listItems(), listLooks(), place ? getForecast(place) : null]);
   const { hour } = localNow(place?.timezone ?? "UTC");
 
   const periods = PERIODS.filter((p) => !isPast(p, hour)).map((p) => ({ ...p, weather: forecast && summarize(forecast, p) }));
@@ -52,7 +53,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const outfits = recommend(items, plan, weather, config.bike.colors);
   const rules = (
     <ul className={GRID}>
-      {outfits.map((o) => <li key={o.items.map((i) => i.id).join()}><OutfitCard items={o.items} carry={carryFor(items, o.items, plan, weather)} reason={o.reasons.slice(0, 2).join("；")} /></li>)}
+      {outfits.map((o) => <li key={o.items.map((i) => i.id).join()}><OutfitCard items={o.items} look={lookFor(o.items, looks)} carry={carryFor(items, o.items, plan, weather)} reason={o.reasons.slice(0, 2).join("；")} /></li>)}
     </ul>
   );
 
@@ -117,7 +118,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {picks.length > 0 ? (
           <>
             <ul className={GRID}>
-              {picks.map((p) => <li key={p.ids.join()}><OutfitCard items={p.items} carry={carryFor(items, p.items, plan, weather)} title={p.title} reason={p.reason} /></li>)}
+              {picks.map((p) => <li key={p.ids.join()}><OutfitCard items={p.items} look={lookFor(p.items, looks)} carry={carryFor(items, p.items, plan, weather)} title={p.title} reason={p.reason} /></li>)}
             </ul>
             <details className="mt-12 border-t pt-4">
               <summary className="cursor-pointer py-2 text-sm">不用 AI 的配法（{outfits.length} 套）</summary>

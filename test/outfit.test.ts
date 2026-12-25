@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lookKey } from "../lib/look-key";
-import { groupLooks, photoFor, visibleItems } from "../lib/outfit";
+import { groupLooks, lookFor, photoFor, visibleItems } from "../lib/outfit";
 import { itemSchema, lookSchema, type Slot, type View } from "../lib/schema";
 
 const item = (id: string, slot: Slot, views: View[] = ["front", "back"]) =>
@@ -56,5 +56,20 @@ describe("groupLooks", () => {
   });
   it("舊圖沒有 outfits 也能分組", () => {
     expect(groupLooks([{ ...look("1", [["j", "p"]]), outfits: [] }], closet)).toHaveLength(1);
+  });
+});
+
+describe("lookFor", () => {
+  const look = (key: string, itemIds: string[], pose = "stand-front") => lookSchema.parse({ key, pose, itemIds, model: "", costUsd: null, createdAt: "" });
+  const [j, k, p, s] = [item("j", "jersey"), item("k", "jacket"), item("p", "bottoms"), item("s", "socks")];
+
+  it("要完全一樣才算試過；正面優先，沒有正面就用別的角度", () => {
+    const back = look("back", ["j", "p"], "stand-back");
+    expect(lookFor([p, j], [back, look("front", ["j", "p"])])?.key).toBe("front");
+    expect(lookFor([j, p], [back])?.key).toBe("back");
+    expect(lookFor([j, p, s], [back])).toBeNull();
+  });
+  it("風衣遮住的車衣不同，看起來一樣，可以用同一張", () => {
+    expect(lookFor([k, j, p], [look("1", ["k", "p"])])?.key).toBe("1");
   });
 });
