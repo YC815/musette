@@ -1,19 +1,18 @@
 import { SettingsForm } from "@/components/settings-form";
 import { readConfig } from "@/lib/config";
-import { listBikePhotos, missingFigures } from "@/lib/figures";
+import { listBikePhotos, listPersonPhotos, readFigureStatus } from "@/lib/figures";
 import { hasKey } from "@/lib/openrouter";
-import { POSES } from "@/lib/schema";
 import { DATA_DIR } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "設定｜Musette" };
 
 export default async function SettingsPage() {
-  const [config, photos, missing] = await Promise.all([readConfig(), listBikePhotos(), missingFigures()]);
+  const [config, photos, personPhotos, figures] = await Promise.all([readConfig(), listBikePhotos(), listPersonPhotos(), readFigureStatus()]);
   return (
     <main className="mx-auto max-w-3xl px-4 pb-28 sm:px-6">
       <h1 className="pt-4 pb-8 text-3xl font-semibold">設定</h1>
-      <SettingsForm initial={config} initialPhotos={photos} hasFigures={missing.length < POSES.length} />
+      <SettingsForm initial={config} initialPhotos={photos} initialPersonPhotos={personPhotos} initialFigures={figures} canGenerate={hasKey()} />
       <section className="mt-12 border-t pt-8">
         <h2 className="text-xl font-semibold">生圖金鑰</h2>
         <p className="mt-2 max-w-prose text-sm">

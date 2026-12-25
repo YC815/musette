@@ -27,8 +27,10 @@ data/
     front.cut.webp       去背，列表與平鋪用
     front.ref.jpg        去背白底，送去生圖用
     official.jpg         官方商品圖
-  figures/<pose>.img     人台底圖，每個姿勢一張
-  bike/*.jpg             自己的車，生騎乘人台時當參考（可省略）
+  figures/<pose>.img     底圖，每個姿勢一張（人台或人物照組裝）
+    old/                 設定、照片換掉後搬來的舊底圖，不刪
+  person/*.jpg           上傳的人物照，組裝底圖用（可省略）
+  bike/*.jpg             自己的車，生騎乘底圖時當參考（可省略，最多 10 張）
   config.json            設定頁存的地點、穿著偏好、車色、人台體型（格式見 lib/config-schema.ts）
   suggestions/<key>.json AI 配過的搭配；可挑的單品、偏好、車或模型變了就換一份
   notes/                 自己的筆記（可省略）

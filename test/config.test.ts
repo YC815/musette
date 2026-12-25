@@ -5,7 +5,7 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { configSchema } from "../lib/config-schema";
 import { guarded } from "../lib/guard";
 import { parseCoordinates } from "../lib/places";
-import { figurePrompt } from "../lib/prompts";
+import { figurePrompt, lookPrompt, personFigurePrompt } from "../lib/prompts";
 
 let dir: string, config: typeof import("../lib/config"), figures: typeof import("../lib/figures");
 beforeAll(async () => {
@@ -39,6 +39,15 @@ it("人台提示詞跟著設定走，沒有車照就畫素黑車", () => {
   expect(figurePrompt("stand-front", false, c)).toContain("broad, heavier-set adult male cyclist");
   expect(figurePrompt("ride-side", false, c)).toContain("plain matte black");
   expect(figurePrompt("ride-side", true, c)).toContain("reference photos");
+});
+
+it("人物照底圖提示詞要保留本人樣貌；搭配提示詞分人台和真人兩種，人台字句不變", () => {
+  const c = configSchema.parse({ bike: { paint: "matte black" } });
+  expect(personFigurePrompt("stand-front", false, c)).toContain("face, hair, skin tone");
+  expect(personFigurePrompt("ride-side", true, c)).toContain("matte black");
+  const item = { slot: "jersey", label: "jersey" } as Parameters<typeof lookPrompt>[0][number];
+  expect(lookPrompt([item])).toContain("Image 1 is a studio mannequin.");
+  expect(lookPrompt([item], "person")).toContain("Keep everything else in image 1 unchanged: face, hair, skin tone");
 });
 
 it("認得地圖複製來的座標，擋掉壞的時區", () => {

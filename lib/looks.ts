@@ -3,10 +3,10 @@ import path from "node:path";
 import { generateImage, hasKey, IMAGE_MODEL, ApiError } from "./openrouter";
 import { lookKey, sha } from "./look-key";
 import { photoFor, visibleItems } from "./outfit";
-import { ensureFigure, readFigure } from "./figures";
+import { ensureFigure, figureKind, readFigure } from "./figures";
 import { once } from "./once";
 import { ASPECT, lookPrompt } from "./prompts";
-import { POSES, type Item, type Look, type Pose, type Shot } from "./schema";
+import { POSES, type FigureKind, type Item, type Look, type Pose, type Shot } from "./schema";
 import { dataPath, itemDir, readItem, readLook, writeAtomic } from "./store";
 
 export async function loadOutfit(ids: string[]): Promise<Item[]> {
@@ -15,9 +15,9 @@ export async function loadOutfit(ids: string[]): Promise<Item[]> {
   return items;
 }
 
-async function plan(items: Item[], pose: Pose, base: Uint8Array) {
+async function plan(items: Item[], pose: Pose, kind: FigureKind, base: Uint8Array) {
   const refs = await Promise.all(items.map((i) => readFile(path.join(itemDir(i.id), `${photoFor(i, pose).file}.ref.jpg`))));
-  const prompt = lookPrompt(items);
+  const prompt = lookPrompt(items, kind);
   const key = lookKey({ pose, model: IMAGE_MODEL, prompt, figureHash: sha(base), refHashes: refs.map(sha) });
   return { refs, prompt, key };
 }
@@ -25,7 +25,7 @@ async function plan(items: Item[], pose: Pose, base: Uint8Array) {
 /** 只查快取，不花錢。 */
 export async function findLook(items: Item[], pose: Pose): Promise<Look | null> {
   const base = await readFigure(pose);
-  return base && readLook((await plan(items, pose, base)).key);
+  return base && readLook((await plan(items, pose, await figureKind(), base)).key);
 }
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -43,8 +43,9 @@ async function link(look: Look, outfit: string[]): Promise<Look> {
 export async function getOrCreateLook(items: Item[], pose: Pose, outfit = items.map((i) => i.id)): Promise<Look> {
   const cached = await findLook(items, pose);
   if (cached) return link(cached, outfit);
+  const kind = await figureKind();
   const base = await ensureFigure(pose);
-  const { refs, prompt, key } = await plan(items, pose, base);
+  const { refs, prompt, key } = await plan(items, pose, kind, base);
   return once(`look:${key}`, async () => {
     const started = Date.now();
     const { bytes, costUsd } = await generateImage(prompt, ASPECT[pose], [base, ...refs]);

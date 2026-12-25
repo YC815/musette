@@ -70,6 +70,18 @@ export const POSE_LABEL: Record<Pose, string> = {
   "stand-front": "站姿正面", "stand-back": "站姿背面", "ride-side": "騎乘側面",
 };
 
+/** 底圖是用無臉人台，還是用使用者上傳的人物照片組裝。 */
+export type FigureKind = "mannequin" | "person";
+
+/** 組裝底圖的狀態；version 是圖檔時間，拿來讓瀏覽器換新圖。 */
+export type FigureStatus = {
+  pose: Pose;
+  ready: boolean;
+  version: number | null;
+  elapsedMs: number | null;
+  error: string | null;
+};
+
 export const lookSchema = z.object({
   key: z.string(),
   pose: z.enum(POSES),

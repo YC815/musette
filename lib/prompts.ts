@@ -1,8 +1,8 @@
 import type { Config } from "./config-schema";
 import type { Pool } from "./plan";
-import { SLOT_LABEL, type Item, type Pose } from "./schema";
+import { SLOT_LABEL, type FigureKind, type Item, type Pose } from "./schema";
 
-/** 底圖是無臉人台，不是真人照片。 */
+/** 無臉人台底圖：沒有上傳人物照片時才用。 */
 const SEX = { neutral: "", male: "male ", female: "female " };
 const BUILD = { slim: "athletic slim", average: "average", broad: "broad, heavier-set" };
 const figure = ({ sex, build }: Config["figure"]) =>
@@ -24,9 +24,26 @@ export const figurePrompt = (pose: Pose, hasBikePhotos: boolean, config: Pick<Co
 
 export const ASPECT: Record<Pose, string> = { "stand-front": "2:3", "stand-back": "2:3", "ride-side": "3:2" };
 
+/** 用上傳的人物照組裝底圖；只取臉、髮型、膚色和體型，不沿用人物的衣服和背景。 */
+const personFigure =
+  "Use the reference photos of the same adult cyclist only to keep this person's identity and build: face, hair, skin tone, body shape and proportions. Ignore their clothes, bicycles, backgrounds and any other people. Do not slim, enhance or beautify the person. " +
+  "Create a realistic full-body studio photo of this exact person wearing a plain matte light-grey form-fitting cycling base layer (long-sleeve top and shorts, no logos or patterns), seamless pale grey studio background, soft even light, product photography, whole body in frame with margin, no text, no logos.";
+
+const personBicycle = (hasPhotos: boolean, paint: string) =>
+  hasPhotos
+    ? `the exact road bicycle shown in the bicycle reference photos.
+Those photos are only for the bicycle: ignore the people and backgrounds. Match its frame shape, brakes, wheel depth, handlebar and saddle, and above all its paint and lettering${paint && `: ${paint}`}.`
+    : `a road bicycle, ${paint || "plain matte black"}.`;
+
+export const personFigurePrompt = (pose: Pose, hasBikePhotos: boolean, config: Pick<Config, "bike">) => ({
+  "stand-front": `${personFigure} Standing upright facing the camera, arms slightly away from the body.`,
+  "stand-back": `${personFigure} Standing upright seen from directly behind, arms slightly away from the body.`,
+  "ride-side": `${personFigure} Exact side view facing right (drive side), hands on the brake hoods, both wheels fully in frame, no water bottle, saddle bag or lights. Riding ${personBicycle(hasBikePhotos, config.bike.paint)}`,
+})[pose];
+
 const itemList = (items: Item[]) => items.map((i, n) => `Image ${n + 2}: ${i.slot} (${SLOT_LABEL[i.slot]}) — ${i.label}`).join("\n");
 
-export const lookPrompt = (items: Item[]) =>
+const mannequinPrompt = (items: Item[]) =>
   `Image 1 is a studio mannequin. Dress it in exactly the cycling garments and gear shown in the other images.
 ${itemList(items)}
 Rules:
@@ -35,6 +52,20 @@ Rules:
 - The item photos may include a hanger, price tag or cast shadow: ignore those.
 - Cycling fit: garments sit close to the body. Bib straps go under the jersey. Socks go over the ankle and into the shoes.
 - Body areas with no item stay as the plain grey mannequin. Add nothing else.`;
+
+const personLookPrompt = (items: Item[]) =>
+  `Image 1 is a studio reference photo of an adult cyclist. Edit only what they wear: put on exactly the cycling garments and gear shown in the other images, replacing whatever they wear on those body areas.
+${itemList(items)}
+Rules:
+- Keep everything else in image 1 unchanged: face, hair, skin tone, body shape and proportions, pose, bicycle (if any), background, lighting and framing.
+- Do not slim, enhance or beautify the person.
+- Reproduce each item faithfully: colours, pattern placement, panel seams, sleeve length, leg length and logo position. Do not invent logos or text.
+- The item photos may include a hanger, price tag or cast shadow: ignore those.
+- Cycling fit: garments sit close to the body, opaque fabric. Bib straps go under the jersey. Socks go over the ankle and into the shoes.
+- Clothing and gear not covered by the listed items stay as in image 1.`;
+
+export const lookPrompt = (items: Item[], figure: FigureKind = "mannequin") =>
+  (figure === "person" ? personLookPrompt : mannequinPrompt)(items);
 
 const POOL_LABEL: Record<Exclude<keyof Pool, "fixed">, string> = {
   outer: "外層", jersey: "車衣", armwarmers: "袖套", bottoms: "車褲", socks: "襪子", helmet: "安全帽",

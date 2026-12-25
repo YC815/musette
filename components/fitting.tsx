@@ -182,7 +182,7 @@ export function Fitting({ items, saved, noFigure, initial, exact, outerOn: initi
               : <Button className="ml-auto h-11 px-5" onClick={generate} disabled={starting}>這些圖生過了，收進搭配集</Button>)}
           </div>
           {request?.key === key && request.error && <p role="alert" className="mb-3 text-sm text-destructive">{request.error}</p>}
-          {figures > 0 && canGenerate && <p className="mb-3 text-sm text-muted-foreground">第一次會先生人台，多 {figures} 張的錢；之後就不用了。</p>}
+          {figures > 0 && canGenerate && <p className="mb-3 text-sm text-muted-foreground">第一次會先生底圖，多 {figures} 張的錢；之後就不用了。</p>}
           {!canGenerate && <p className="mb-3 text-sm text-muted-foreground">在 .env.local 填 OPENROUTER_API_KEY 才能生圖。</p>}
           {!outerOn && !bare.some((i) => i.slot === "jersey") && outer.length > 0 && <p className="mb-3 text-sm text-muted-foreground">裡面還沒挑車衣，沒穿外套時上身會是空的。</p>}
           <p aria-live="polite" className="sr-only">{busy ? `生圖中，剩 ${busy} 張` : started ? "上身圖已完成" : ""}</p>

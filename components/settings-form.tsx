@@ -3,9 +3,12 @@
 import { cn } from "cn";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { PersonFigures } from "@/components/person-figures";
 import { Button } from "@/components/ui/button";
 import { BUILDS, SEXES, type Config, type Place, type Preferences } from "@/lib/config-schema";
+import { MAX_BIKE_PHOTOS } from "@/lib/photo-limits";
 import type { FoundPlace } from "@/lib/places";
+import type { FigureStatus } from "@/lib/schema";
 
 const INPUT = "h-11 w-full min-w-0 rounded-md border bg-background px-3 text-base sm:text-sm";
 
@@ -107,7 +110,9 @@ function PreferenceFields({ value, onChange }: { value: Preferences; onChange: (
   );
 }
 
-export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: Config; initialPhotos: string[]; hasFigures: boolean }) {
+export function SettingsForm({ initial, initialPhotos, initialPersonPhotos, initialFigures, canGenerate }: {
+  initial: Config; initialPhotos: string[]; initialPersonPhotos: string[]; initialFigures: FigureStatus[]; canGenerate: boolean;
+}) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState(initial);
@@ -117,6 +122,7 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
   const [bike, setBike] = useState<{ busy?: boolean; error?: string }>({});
 
   const dirty = JSON.stringify(config) !== JSON.stringify(saved);
+  const hasFigures = initialFigures.some((f) => f.ready);
   const remakes = hasFigures && (JSON.stringify(config.figure) !== JSON.stringify(saved.figure) || config.bike.paint !== saved.bike.paint);
   const edit = (patch: Partial<Config>) => { setConfig((c) => ({ ...c, ...patch })); setStatus({}); };
   const editPlace = (id: string, patch: Partial<Place>) => edit({ places: config.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
@@ -172,7 +178,11 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
         <PreferenceFields value={config.preferences} onChange={(preferences) => edit({ preferences })} />
       </Section>
 
-      <Section title="你的車" hint="騎乘圖會照著照片畫你的車。放一張正側面、一張車架近照最好；沒放就畫一台素黑公路車。">
+      <Section title="人物照片" hint="上傳自己的照片（最多 20 張，只放本人、18 歲以上），AI 會抓出你的樣子，組成三張底圖：站姿正面、站姿背面、騎乘側面（會用你的車照）。人物照和車照加起來最多 30 張；沒放人物照就用下面的無臉人台。">
+        <PersonFigures initialPhotos={initialPersonPhotos} initialFigures={initialFigures} canGenerate={canGenerate} />
+      </Section>
+
+      <Section title="你的車" hint={`騎乘圖會照著照片畫你的車，最多 ${MAX_BIKE_PHOTOS} 張（和人物照加起來最多 30 張）。放一張正側面、一張車架近照最好；沒放就畫一台素黑公路車。`}>
         <div className="flex flex-wrap gap-3">
           {photos.map((name) => (
             <figure key={name} className="relative">
@@ -182,7 +192,7 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
             </figure>
           ))}
           <input ref={file} type="file" multiple accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-label="選擇車的照片" onChange={(e) => e.target.files?.length && upload(e.target.files)} />
-          <button onClick={() => file.current?.click()} disabled={bike.busy} className="h-32 rounded-md border-2 border-dashed px-6 text-sm hover:bg-muted">{bike.busy ? "處理中…" : "加車的照片"}</button>
+          <button onClick={() => file.current?.click()} disabled={bike.busy || photos.length >= MAX_BIKE_PHOTOS} className="h-32 rounded-md border-2 border-dashed px-6 text-sm hover:bg-muted disabled:opacity-50">{bike.busy ? "處理中…" : photos.length >= MAX_BIKE_PHOTOS ? `已達 ${MAX_BIKE_PHOTOS} 張` : `加車的照片（${photos.length}/${MAX_BIKE_PHOTOS}）`}</button>
         </div>
         {bike.error && <p role="alert" className="mt-2 text-sm text-destructive">{bike.error}</p>}
 
@@ -204,7 +214,7 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
         </label>
       </Section>
 
-      <Section title="人台體型" hint="上身圖用沒有臉的人台，不用真人照片。選接近你的體型，版型看起來比較準。">
+      <Section title="人台體型" hint="沒放人物照片時用的無臉人台。選接近你的體型，版型看起來比較準；有放人物照片就改用人物照組裝底圖。">
         <div className="grid gap-3">
           <Choice label="性別" options={SEXES} value={config.figure.sex} onChange={(sex) => edit({ figure: { ...config.figure, sex } })} />
           <Choice label="體型" options={BUILDS} value={config.figure.build} onChange={(build) => edit({ figure: { ...config.figure, build } })} />
@@ -215,7 +225,7 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
         <div className="fixed inset-x-0 bottom-0 z-20 animate-in border-t bg-background duration-200 slide-in-from-bottom-4">
           <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
             <p aria-live="polite" className={`mr-auto text-sm ${status.error ? "text-destructive" : ""}`}>
-              {status.error ?? (status.done && !dirty ? "已儲存" : remakes ? "人台會用新設定重生。生過的搭配會留著，但同一套要再看就得重新付費生圖。" : "還沒儲存")}
+              {status.error ?? (status.done && !dirty ? "已儲存" : remakes ? "底圖會用新設定重生。生過的搭配會留著，但同一套要再看就得重新付費生圖。" : "還沒儲存")}
             </p>
             {dirty && <Button variant="ghost" className="h-11 px-4" onClick={() => { setConfig(saved); setStatus({}); }}>還原</Button>}
             {dirty && <Button className="h-11 px-6" disabled={status.busy} onClick={save}>{status.busy ? "儲存中…" : "儲存"}</Button>}
