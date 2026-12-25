@@ -68,7 +68,7 @@ async function add(input: z.infer<typeof addSchema>) {
 }
 
 const patchSchema = itemSchema
-  .pick({ slot: true, brand: true, name: true, label: true, colorway: true, match: true, productUrl: true, notes: true, style: true, archiveOnly: true })
+  .pick({ slot: true, brand: true, name: true, label: true, colorway: true, match: true, productUrl: true, notes: true, style: true, length: true, archiveOnly: true })
   .partial().strict();
 
 async function mustRead(id: string) {

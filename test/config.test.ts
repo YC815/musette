@@ -16,7 +16,8 @@ beforeAll(async () => {
 });
 
 it("空資料夾也能用：沒有任何內建的地點或車", async () => {
-  expect(await config.readConfig()).toEqual({ places: [], bike: { colors: [], paint: "" }, figure: { sex: "neutral", build: "slim" } });
+  expect(await config.readConfig()).toEqual({ places: [], bike: { colors: [], paint: "" }, figure: { sex: "neutral", build: "slim" },
+    preferences: { wearBelow: { longBottoms: null, longSleeves: null, jacket: null, gloves: null }, notes: "" } });
 });
 
 it("改體型會讓三張人台重生；只改地點或車色不會；舊人台留著", async () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { readShots, startShots } from "@/lib/looks";
-import { ImageError } from "@/lib/openrouter";
+import { ApiError } from "@/lib/openrouter";
 import { idSchema, type Shot } from "@/lib/schema";
 import { guarded } from "@/lib/guard";
 
@@ -12,7 +12,7 @@ async function handle(raw: unknown, run: (ids: string[]) => Promise<Shot[]>) {
   try {
     return Response.json({ shots: await run(parsed.data.ids) });
   } catch (e) {
-    if (e instanceof ImageError) return Response.json({ error: e.message }, { status: e.status });
+    if (e instanceof ApiError) return Response.json({ error: e.message }, { status: e.status });
     console.error(e);
     return Response.json({ error: "生圖失敗，看伺服器紀錄" }, { status: 500 });
   }

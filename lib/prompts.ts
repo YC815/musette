@@ -1,4 +1,5 @@
 import type { Config } from "./config-schema";
+import type { Pool } from "./plan";
 import { SLOT_LABEL, type Item, type Pose } from "./schema";
 
 /** 底圖是無臉人台，不是真人照片。 */
@@ -34,3 +35,32 @@ Rules:
 - The item photos may include a hanger, price tag or cast shadow: ignore those.
 - Cycling fit: garments sit close to the body. Bib straps go under the jersey. Socks go over the ankle and into the shoes.
 - Body areas with no item stay as the plain grey mannequin. Add nothing else.`;
+
+const POOL_LABEL: Record<Exclude<keyof Pool, "fixed">, string> = {
+  outer: "外層", jersey: "車衣", armwarmers: "袖套", bottoms: "車褲", socks: "襪子", helmet: "安全帽",
+};
+const PATTERN = { solid: "素色", block: "色塊", print: "滿版印花" };
+
+/** 冷熱和長短已經篩好，AI 只管好不好看。 */
+export const stylistPrompt = (pool: Pool, { bike, preferences }: Pick<Config, "bike" | "preferences">, count: number, avoid: string[][]) =>
+  `你是公路車穿搭的造型師。從下面的衣櫃挑出 ${count} 套好看、彼此風格明顯不同的搭配。單品都已經符合今天的天氣，只要考慮配色和整體造型。
+
+${(Object.keys(POOL_LABEL) as (keyof typeof POOL_LABEL)[]).filter((k) => pool[k].length).map((k) =>
+  `## ${POOL_LABEL[k]}（${k}）\n${pool[k].map((i) => `- ${i.id}：${i.label}｜${PATTERN[i.style.pattern]}｜主色到配色 ${i.style.colors.join("、")}${i.brand ? `｜${i.brand}` : ""}`).join("\n")}`).join("\n\n")}
+
+## 車
+${[bike.colors.length && `車架顏色 ${bike.colors.join("、")}`, bike.paint].filter(Boolean).join("；") || "沒有資料，不要提到車"}
+
+## 這個人的偏好
+${preferences.notes || "沒有特別說明"}
+
+## 配色原則
+- 全身控制在三個主要顏色內；一套只有一個主角，其他單品退後。
+- 印花或大色塊配素色。襪子、安全帽要呼應身上已有的顏色，或刻意當唯一的亮點。
+- 風衣會完全蓋住車衣，有風衣時以風衣為主角，車衣挑敞開時也好看的。
+- ${count} 套之間盡量換主角，不要只差一雙襪子。
+${avoid.length ? `\n## 已經配過，不要重複\n${avoid.map((ids) => `- ${ids.join("、")}`).join("\n")}\n` : ""}
+每套給：
+- title：8 個字以內的名字，講顏色或感覺
+- reason：一句話 40 字以內，具體說哪個顏色呼應哪裡
+用台灣繁體中文，不要在文字裡寫 id。`;

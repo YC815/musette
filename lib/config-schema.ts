@@ -24,9 +24,20 @@ const bikeSchema = z.object({
 });
 const figureSchema = z.object({ sex: z.enum(keys(SEXES)).default("neutral"), build: z.enum(keys(BUILDS)).default("slim") });
 
+/** 體感低於幾度才穿；null 代表照單品的適溫。 */
+const belowSchema = z.number().min(-20, "溫度要在 -20 到 45 度之間").max(45, "溫度要在 -20 到 45 度之間").nullable().default(null);
+const EMPTY_BELOW = { longBottoms: null, longSleeves: null, jacket: null, gloves: null };
+const preferencesSchema = z.object({
+  wearBelow: z.object({ longBottoms: belowSchema, longSleeves: belowSchema, jacket: belowSchema, gloves: belowSchema }).default(EMPTY_BELOW),
+  /** 規則表達不了的喜好，原文交給 AI 配色參考。 */
+  notes: z.string().trim().max(500).default(""),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
 export const configSchema = z.object({
   places: z.array(placeSchema).max(12).default([]),
   bike: bikeSchema.default({ colors: [], paint: "" }),
   figure: figureSchema.default({ sex: "neutral", build: "slim" }),
+  preferences: preferencesSchema.default({ wearBelow: EMPTY_BELOW, notes: "" }),
 });
 export type Config = z.infer<typeof configSchema>;

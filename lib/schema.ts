@@ -37,6 +37,9 @@ export const styleSchema = z.object({
   temp: z.tuple([z.number(), z.number()]).refine(([min, max]) => min < max, "下限要小於上限"),
 });
 
+export const LENGTHS = ["short", "long"] as const;
+export type Length = (typeof LENGTHS)[number];
+
 export const itemSchema = z.object({
   id: idSchema,
   slot: z.enum(SLOTS),
@@ -52,6 +55,8 @@ export const itemSchema = z.object({
   official: z.object({ file: z.string(), imageUrl: z.url() }).nullable().default(null),
   notes: z.string().default(""),
   style: styleSchema.nullable().default(null),
+  /** 車衣的袖長、車褲的褲長、手套的指長。沒標就由適溫推（見 lib/plan.ts）。 */
+  length: z.enum(LENGTHS).nullable().default(null),
   /** 使用者手動標的「只存檔」：留在衣櫃，但不推薦、也不出現在搭配頁的挑選清單。 */
   archiveOnly: z.boolean().default(false),
   photos: z.array(photoSchema).min(1),
@@ -84,3 +89,6 @@ export type Shot = { pose: Pose; look: Look | null; elapsedMs: number | null; er
 
 /** 可以脫掉、看裡面那件的外層。 */
 export const isOuter = (i: Item) => i.slot === "jacket" || i.slot === "vest";
+
+/** 沒查到商品名就用外觀描述的第一段。 */
+export const nameOf = (i: Item) => i.name ?? i.label.split("，")[0];

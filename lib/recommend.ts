@@ -1,9 +1,9 @@
 import { colorName, difference, harmony, hueGap, isNeutral, parseColor, type Color } from "./color";
-import type { Item, Slot } from "./schema";
+import { poolFor, usable, type Plan, type Styled } from "./plan";
+import { isOuter, type Item, type Slot } from "./schema";
 import type { Weather } from "./weather";
 
-type Styled = Item & { style: NonNullable<Item["style"]> };
-export type Outfit = { items: Item[]; carry: Item | null; score: number; reasons: string[] };
+export type Outfit = { items: Item[]; reasons: string[] };
 
 const colorsOf = (i: Styled) => i.style.colors.map(parseColor);
 const main = (i: Styled) => colorsOf(i)[0];
@@ -45,72 +45,57 @@ function judge(p: Pick & { bottoms: Styled; jersey: Styled }, bikeColors: Color[
     if (top.style.pattern !== "solid" && p.socks.style.pattern !== "solid" && !withTop) add(-0.6);
   }
   if (p.helmet && [top, p.bottoms].some((i) => isNeutral(main(i)) && difference(main(p.helmet!), main(i)) < ECHO)) add(0.4, `安全帽跟著${colorName(main(p.helmet))}色走`);
+  if (p.vest) add(harmony(main(p.vest), main(p.jersey)));
   if (p.armwarmers) add(difference(main(p.armwarmers), main(p.jersey)) < 0.06 ? 0.5 : -3, "袖套和車衣同色，看起來像長袖");
   return { score, reasons };
-}
-
-/** 適溫範圍至少重疊 5 度，才算會一起穿。 */
-const together = (x: Styled, y: Styled) => Math.min(x.style.temp[1], y.style.temp[1]) - Math.max(x.style.temp[0], y.style.temp[0]) >= 5;
-
-const fits = (i: Styled, feels: number | null) => feels === null || (feels >= i.style.temp[0] && feels <= i.style.temp[1]);
-
-/** 冷熱超出衣櫃範圍時，拿最接近的那幾件，不要整個部位空掉。 */
-function wearable(all: Styled[], feels: number | null): Styled[] {
-  const ok = all.filter((i) => fits(i, feels));
-  if (ok.length || feels === null) return ok;
-  const distance = (i: Styled) => Math.max(i.style.temp[0] - feels, feels - i.style.temp[1]);
-  const nearest = Math.min(...all.map(distance));
-  return all.filter((i) => distance(i) === nearest);
 }
 
 /** 山路下坡風大，體感比預報低，這個溫度以下要多帶一件。 */
 const DESCENT = 20;
 
-export function recommend(items: Item[], weather: Weather | null, bikeColors: string[] = [], count = 4): Outfit[] {
+/** 四套要有變化：主角重複扣最多，其他部位各扣一點。 */
+const REPEAT: [Slot, number][] = [["jacket", 1], ["jersey", 0.6], ["bottoms", 0.35], ["socks", 0.35]];
+
+/** 類型（長短袖、外層…）由 plan 決定，這裡只負責配色。 */
+export function recommend(items: Item[], plan: Plan, weather: Weather | null, bikeColors: string[] = [], count = 4): Outfit[] {
   const bike = bikeColors.map(parseColor);
-  const styled = items.filter((i): i is Styled => i.style !== null && !i.archiveOnly);
-  const feels = weather?.feels ?? null;
-  const of = (slot: Slot) => styled.filter((i) => i.slot === slot);
-  const wet = weather !== null && weather.rainChance >= 50;
+  const pool = poolFor(items, plan, weather?.feels ?? null);
   const optional = (list: Styled[]): (Styled | undefined)[] => (list.length ? list : [undefined]);
 
-  const jackets = feels === null ? [undefined] : optional(of("jacket").filter((i) => fits(i, feels)));
-  const base = feels === null ? undefined : of("baselayer").find((i) => fits(i, feels));
-  const armwarmers = feels === null ? [] : of("armwarmers").filter((i) => fits(i, feels));
-
   const all: { pick: Pick & { jersey: Styled; bottoms: Styled }; score: number; reasons: string[] }[] = [];
-  for (const jacket of jackets)
-    for (const jersey of wearable(of("jersey"), feels))
-      for (const bottoms of wearable(of("bottoms"), feels).filter((b) => feels !== null || together(b, jersey)))
-        for (const socks of optional(of("socks")))
-          for (const helmet of optional(of("helmet"))) {
-            const pick = { jacket, jersey, bottoms, socks, helmet };
-            all.push({ pick, ...judge(pick, bike) });
-            const sleeves = jacket ? undefined : armwarmers.find((a) => difference(main(a), main(jersey)) < 0.06);
-            if (sleeves) all.push({ pick: { ...pick, armwarmers: sleeves }, ...judge({ ...pick, armwarmers: sleeves }, bike) });
-          }
-  all.sort((a, b) => b.score - a.score);
+  for (const outer of optional(pool.outer))
+    for (const jersey of pool.jersey)
+      for (const bottoms of pool.bottoms)
+        for (const socks of optional(pool.socks))
+          for (const helmet of optional(pool.helmet))
+            for (const armwarmers of optional(pool.armwarmers)) {
+              const pick = { ...(outer && { [outer.slot]: outer }), jersey, bottoms, socks, helmet, armwarmers };
+              all.push({ pick, ...judge(pick, bike) });
+            }
 
-  // 每套主角不同；車褲和襪子重複會扣分，免得四套只差一雙襪子。
   const chosen: typeof all = [];
+  const repeats = (o: (typeof all)[number]) =>
+    REPEAT.reduce((sum, [slot, cost]) => sum + cost * chosen.filter((c) => o.pick[slot] && c.pick[slot]?.id === o.pick[slot].id).length, 0);
+  const sameTop = (a: Pick, b: Pick) => a.jacket?.id === b.jacket?.id && a.jersey?.id === b.jersey?.id;
   while (chosen.length < count) {
-    const used = (slot: Slot, id?: string) => chosen.filter((c) => c.pick[slot]?.id === id).length;
     const next = all
-      .filter((o) => !chosen.some((c) => (c.pick.jacket ?? c.pick.jersey).id === (o.pick.jacket ?? o.pick.jersey).id))
-      .map((o) => ({ o, value: o.score - 0.35 * used("bottoms", o.pick.bottoms.id) - 0.35 * used("socks", o.pick.socks?.id) - 0.35 * used("jersey", o.pick.jersey.id) }))
+      .filter((o) => !chosen.some((c) => sameTop(c.pick, o.pick)))
+      .map((o) => ({ o, value: o.score - repeats(o) }))
       .reduce<{ o: (typeof all)[number]; value: number } | null>((best, x) => (best && best.value >= x.value ? best : x), null);
     if (!next) break;
     chosen.push(next.o);
   }
+  return chosen.map(({ pick, reasons }) => ({ items: [...Object.values(pick).filter((i) => i !== undefined), ...pool.fixed], reasons }));
+}
 
-  const layers = [...of("jacket"), ...of("vest")];
-  return chosen.map(({ pick, score, reasons }) => ({
-    items: [...Object.values(pick).filter((i): i is Styled => Boolean(i)), ...[base, wearable(of("gloves"), feels).find((g) => feels !== null || together(g, pick.jersey)), of("glasses")[0], of("shoes")[0]].filter((i): i is Styled => Boolean(i))],
-    carry: pick.jacket || feels === null || (feels >= DESCENT && !wet) || !layers.length
-      ? null
-      : layers.reduce((best, i) => (harmony(main(i), main(pick.jersey)) > harmony(main(best), main(pick.jersey)) ? i : best)),
-    score, reasons,
-  }));
+/** 沒穿外層、但下坡會冷或會下雨時，挑一件最搭車衣的帶著。 */
+export function carryFor(items: Item[], outfit: Item[], plan: Plan, weather: Weather | null): Item | null {
+  if (plan.outer !== "none" || !weather || (weather.feels >= DESCENT && weather.rainChance < 50)) return null;
+  const jersey = usable(outfit).find((i) => i.slot === "jersey");
+  const layers = usable(items).filter(isOuter);
+  if (!jersey || !layers.length) return null;
+  const match = (i: Styled) => harmony(main(i), main(jersey));
+  return layers.reduce((best, i) => (match(i) > match(best) ? i : best));
 }
 
 export function warnings(w: Weather): string[] {

@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { BUILDS, SEXES, type Config, type Place } from "@/lib/config-schema";
+import { BUILDS, SEXES, type Config, type Place, type Preferences } from "@/lib/config-schema";
 import type { FoundPlace } from "@/lib/places";
 
 const INPUT = "h-11 w-full min-w-0 rounded-md border bg-background px-3 text-base sm:text-sm";
@@ -24,7 +24,7 @@ function Section({ title, hint, children }: { title: string; hint: string; child
   return (
     <section className="mt-12 border-t pt-8 first:mt-0 first:border-0 first:pt-0">
       <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="mt-1 mb-4 max-w-prose text-sm text-muted-foreground">{hint}</p>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-pretty text-muted-foreground">{hint}</p>
       {children}
     </section>
   );
@@ -77,6 +77,33 @@ function Choice<K extends string>({ label, options, value, onChange }: { label: 
         ))}
       </div>
     </div>
+  );
+}
+
+const WEAR_BELOW: [keyof Preferences["wearBelow"], string][] = [["longBottoms", "長車褲"], ["longSleeves", "長袖車衣"], ["jacket", "風衣"], ["gloves", "手套"]];
+
+function PreferenceFields({ value, onChange }: { value: Preferences; onChange: (p: Preferences) => void }) {
+  return (
+    <>
+      <ul className="grid gap-2 sm:grid-cols-2 sm:gap-x-8">
+        {WEAR_BELOW.map(([key, name]) => (
+          <li key={key}>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <span className="mr-auto font-medium">{name}</span>
+              低於
+              <input type="number" min={-20} max={45} placeholder="自動" value={value.wearBelow[key] ?? ""} className={cn(INPUT, "w-20 text-center tabular-nums")}
+                onChange={(e) => onChange({ ...value, wearBelow: { ...value.wearBelow, [key]: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber } })} />
+              度才穿
+            </label>
+          </li>
+        ))}
+      </ul>
+      <label className="mt-4 block text-sm">
+        其他喜好（AI 配色時會照著挑）
+        <textarea value={value.notes} maxLength={500} rows={3} onChange={(e) => onChange({ ...value, notes: e.target.value })}
+          placeholder="例：喜歡低調的深色，襪子可以跳一點；不要全身同一個品牌" className="mt-1.5 block w-full rounded-md border bg-background p-3 text-base sm:text-sm" />
+      </label>
+    </>
   );
 }
 
@@ -139,6 +166,10 @@ export function SettingsForm({ initial, initialPhotos, hasFigures }: { initial: 
           ))}
         </ul>
         <PlaceSearch onAdd={addPlace} />
+      </Section>
+
+      <Section title="穿著偏好" hint="體感溫度低於你填的度數，「今天穿」才會建議那一件。留空就照每件的適溫判斷。">
+        <PreferenceFields value={config.preferences} onChange={(preferences) => edit({ preferences })} />
       </Section>
 
       <Section title="你的車" hint="騎乘圖會照著照片畫你的車。放一張正側面、一張車架近照最好；沒放就畫一台素黑公路車。">

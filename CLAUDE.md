@@ -15,11 +15,12 @@ Next.js（App Router）＋ shadcn/ui ＋ Tailwind，pnpm。沒有資料庫。
 
 - `lib/schema.ts`：部位、單品、搭配的格式，唯一來源
 - `lib/store.ts`：所有讀寫檔案；寫入一律用 `writeAtomic`
-- 頁面：`/` 搭配集（主軸，生過的搭配）、`/fit` 新搭配、`/today` 依天氣推薦、`/closet` 衣櫃、`/settings` 設定
+- 頁面：`/` 搭配集（主軸，生過的搭配）、`/fit` 新搭配、`/today` 依天氣建議類型再配色、`/closet` 衣櫃、`/settings` 設定
 - `lib/outfit.ts`：遮擋規則、同一套的分組（`groupLooks`）；`lib/look-key.ts`：快取鍵
 - `lib/figures.ts`：人台底圖；`lib/looks.ts`：生圖流程；`lib/openrouter.ts`：API；`lib/prompts.ts`：提示詞
-- `lib/config-schema.ts`、`lib/config.ts`：使用者設定（地點、車、人台體型），存 `data/config.json`；`lib/places.ts`：地點搜尋
-- `lib/weather.ts`：Open-Meteo 逐時預報收成八個時段；`lib/recommend.ts`、`lib/color.ts`：自動搭配規則，不呼叫 AI
+- `lib/config-schema.ts`、`lib/config.ts`：使用者設定（地點、穿著偏好、車、人台體型），存 `data/config.json`；`lib/places.ts`：地點搜尋
+- `lib/plan.ts`：長短袖、外層等類型的建議與篩選；`lib/stylist.ts`：AI 配色（OpenRouter 文字模型）與存檔
+- `lib/weather.ts`：Open-Meteo 逐時預報收成八個時段；`lib/recommend.ts`、`lib/color.ts`：規則配色，不呼叫 AI
 - `scripts/closet.ts`：AI 入口（`pnpm closet`）；`scripts/bench.ts`：比較模型（會花錢）
 - `.claude/skills/ingest`：入庫流程
 
@@ -32,7 +33,7 @@ Next.js（App Router）＋ shadcn/ui ＋ Tailwind，pnpm。沒有資料庫。
 - 入庫照 `/ingest`；不手改 `item.json`，用 `pnpm closet set`。
 - `archiveOnly`（只存檔）由使用者自己標，AI 不主動改。
 - 商品名查不到就留 `null`，不准猜。
-- 只有使用者按下按鈕或明講要生圖時才呼叫生圖 API；失敗不自動重試。
+- 只有使用者按下按鈕或明講要生圖時才呼叫生圖或 AI 配色 API；失敗不自動重試。
 - 改 `lib/prompts.ts` 或單品的 `label` 會讓相關舊快取失效，改之前先告訴使用者。
 - `data/`、`.env.local` 不進 git；不讀出 `.env.local` 的內容。
 - 生圖底圖只用無臉人台，不拿真人照片建模或換裝。

@@ -50,10 +50,11 @@ pnpm -s closet official <id> 'https://…/image.jpg'
 每件都要標，否則「今天穿」頁不會推薦它：
 
 ```bash
-pnpm -s closet set <id> '{"style":{"colors":["#1f3a34","#5a4038"],"pattern":"solid","temp":[16,40]}}'
+pnpm -s closet set <id> '{"style":{"colors":["#1f3a34","#5a4038"],"pattern":"solid","temp":[16,40]},"length":"short"}'
 ```
 
 - `colors`：主色在前，最多三個；小 logo 不算。填日光下的顏色，不要照抄偏色照片。
+- `length`：車衣、車褲、手套要標 `short` 或 `long`；其他部位不標
 - `pattern`：solid 素色、block 大色塊或橫條、print 滿版印花
 - `temp`：體感溫度範圍。短袖車衣、短車褲 [15,40]；長袖車衣 [2,17]；長車褲 [-5,15]；風衣 [-5,13]；背心 [12,18]；袖套 [13,19]；長指手套 [-5,11]；半指手套 [11,40]；長袖底層 [-5,9]；其餘 [-5,40]
 

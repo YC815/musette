@@ -16,7 +16,7 @@ export default async function Closet() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-4 pb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-4 pb-5">
         <h1 className="text-3xl font-semibold tabular-nums">{items.length} 件裝備</h1>
         <Upload waiting={inbox.length} />
       </div>

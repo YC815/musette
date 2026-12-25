@@ -136,6 +136,8 @@
   color-scheme: light;
   --background: oklch(0.985 0.003 150);
   --foreground: oklch(0.23 0.02 165);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
   --primary: oklch(0.29 0.035 165);
   --muted: oklch(0.93 0.008 160);
   --muted-foreground: oklch(0.46 0.02 165);

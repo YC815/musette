@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { generateImage, hasKey, IMAGE_MODEL, ImageError } from "./openrouter";
+import { generateImage, hasKey, IMAGE_MODEL, ApiError } from "./openrouter";
 import { lookKey, sha } from "./look-key";
 import { photoFor, visibleItems } from "./outfit";
 import { ensureFigure, readFigure } from "./figures";
@@ -11,7 +11,7 @@ import { dataPath, itemDir, readItem, readLook, writeAtomic } from "./store";
 
 export async function loadOutfit(ids: string[]): Promise<Item[]> {
   const items = visibleItems((await Promise.all(ids.map(readItem))).filter((i): i is Item => i !== null));
-  if (!items.length) throw new ImageError("至少選一件", 400);
+  if (!items.length) throw new ApiError("至少選一件", 400);
   return items;
 }
 
@@ -81,7 +81,7 @@ export async function readShots(ids: string[]): Promise<Shot[]> {
 
 /** 補齊三個姿勢裡還沒有的，立刻回傳；進度用 readShots 看。 */
 export async function startShots(ids: string[]): Promise<Shot[]> {
-  if (!hasKey()) throw new ImageError("還沒設定 OPENROUTER_API_KEY", 503);
+  if (!hasKey()) throw new ApiError("還沒設定 OPENROUTER_API_KEY", 503);
   const items = await loadOutfit(ids);
   const outfit = [...new Set(ids)];
   const shots = await readShots(ids);
@@ -96,7 +96,7 @@ export async function startShots(ids: string[]): Promise<Shot[]> {
     getOrCreateLook(items, pose, outfit)
       .catch((e) => {
         console.error(e);
-        failed.set(key, e instanceof ImageError ? e.message : "生圖失敗，看伺服器紀錄");
+        failed.set(key, e instanceof ApiError ? e.message : "生圖失敗，看伺服器紀錄");
       })
       .finally(() => running.delete(key));
   }

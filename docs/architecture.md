@@ -29,7 +29,8 @@ data/
     official.jpg         官方商品圖
   figures/<pose>.img     人台底圖，每個姿勢一張
   bike/*.jpg             自己的車，生騎乘人台時當參考（可省略）
-  config.json            設定頁存的地點、車色、人台體型（格式見 lib/config-schema.ts）
+  config.json            設定頁存的地點、穿著偏好、車色、人台體型（格式見 lib/config-schema.ts）
+  suggestions/<key>.json AI 配過的搭配；可挑的單品、偏好、車或模型變了就換一份
   notes/                 自己的筆記（可省略）
   looks/<key>/           image.img ＋ look.json（組合、模型、實際花費）
 ```
